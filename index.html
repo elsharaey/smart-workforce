@@ -77,6 +77,7 @@ const sb=(()=>{
       eq(c,v){q.p.append(c,'eq.'+v);return o},
       update(v){q.m='PATCH';q.b=v;return o},
       upsert(v){q.m='POST';q.b=v;q.h.Prefer='resolution=merge-duplicates';return o},
+      insert(v){q.m='POST';q.b=v;return o},
       delete(){q.m='DELETE';return o},
       maybeSingle(){q.one=true;return o},
       then(res,rej){return run().then(res,rej)}
@@ -155,7 +156,8 @@ async function boot(){
   const r=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
   if(!r.data||!r.data.active){await sb.auth.signOut();me=null;msg='هذا الحساب غير مفعّل.';render();return}
   me=r.data;
-  if(me.role==='manager')await loadAll();
+  tab=me.role==='manager'?'sch':'my';
+  await loadAll();
   render();
 }
 async function login(){
@@ -215,14 +217,50 @@ function reqV(){
     perms.map(q=>({k:'permission_requests',id:q.id,e:q.employee_id,ty:'إذن',t:`${esc(q.perm_type)} · ${q.day} · ${Number(q.hours)} ساعة${q.note?' · '+esc(q.note):''}`,st:q.status,c:q.created_at}))
   ).sort((a,b)=>(a.st==='pending'?0:1)-(b.st==='pending'?0:1)||(a.c<b.c?1:-1));
   if(!rows.length)return '<div class="empty">لا توجد طلبات.</div>';
-  return '<div class="card">'+rows.slice(0,200).map(x=>`<div class="row"><div><b>${nm(x.e)}</b> – ${x.ty}<small>${x.t}</small></div><div class="acts"><span class="tag t-${x.st}">${ST[x.st]}</span>${x.st==='pending'?`<button class="btn s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="approved">اعتماد</button><button class="btn d s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="rejected">رفض</button>`:''}</div></div>`).join('')+'</div>';
+  return '<div class="card">'+rows.slice(0,200).map(x=>`<div class="row"><div><b>${nm(x.e)}</b> – ${x.ty}<small>${x.t}</small></div><div class="acts"><span class="tag t-${x.st}">${ST[x.st]}</span>${x.st==='pending'&&me.role==='manager'?`<button class="btn s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="approved">اعتماد</button><button class="btn d s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="rejected">رفض</button>`:''}</div></div>`).join('')+'</div>';
+}
+
+
+function myV(){
+  const ds=Array.from({length:7},(_,i)=>addD(wk,i));
+  const r=Number(me.annual_balance)-used(me);
+  let h=`<div class="card"><b>رصيد الإجازة السنوية المتبقي: <span style="color:var(--${r<0?'no':'ok'});font-size:22px">${r}</span> يوم</b><div class="note">من إجمالي ${Number(me.annual_balance)} يوم</div></div>`;
+  h+=`<div class="wk"><button class="btn g s" data-a="wk" data-n="-7">الأسبوع السابق</button><b>${ds[0].getDate()}/${ds[0].getMonth()+1} – ${ds[6].getDate()}/${ds[6].getMonth()+1}</b><button class="btn g s" data-a="wk" data-n="7">الأسبوع التالي</button></div>`;
+  h+='<div class="card">'+ds.map(d=>{const k=ymd(d),c=eff(me,k);
+    return `<div class="row"><span><b>${DN[d.getDay()]}</b> ${d.getDate()}/${d.getMonth()+1}</span><span class="cell c-${c}" style="display:inline-block;width:auto;min-width:110px;padding:5px 14px;text-align:center;cursor:default">${c==='L'?'إجازة معتمدة':c==='o'?'راحة':c?SH[c].n+' '+SH[c].t:'—'}</span></div>`}).join('')+'</div>';
+  return h;
+}
+function rqV(){
+  const t=ymd(new Date());
+  let h=`<p class="note" id="msg">${esc(msg)}</p>`;
+  h+=`<div class="card"><h2>طلب إجازة</h2><div class="bar"><label>النوع<select id="rt">${Object.keys(LT).map(k=>`<option value="${k}">${LT[k]}</option>`).join('')}</select></label><label>من<input type="date" id="rf" value="${t}"></label><label>إلى<input type="date" id="rto" value="${t}"></label><button class="btn" data-a="sendLeave">إرسال الطلب</button></div></div>`;
+  h+=`<div class="card"><h2>طلب إذن</h2><div class="bar"><label>النوع<select id="pt">${['تأخير صباحي','انصراف مبكر','خروج أثناء الوردية'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>اليوم<input type="date" id="pd" value="${t}"></label><label>المدة بالساعات<input type="number" id="ph" min="0.5" max="12" step="0.5" value="1" style="width:90px"></label><label>ملاحظة<input id="pn" maxlength="200"></label><button class="btn" data-a="sendPerm">إرسال الطلب</button></div></div>`;
+  return h+'<h3>طلباتي</h3>'+reqV();
+}
+async function sendLeave(){
+  const f=$('#rf').value,t=$('#rto').value;
+  if(!f||!t||t<f){say('تأكد من التواريخ: النهاية لازم تكون بعد البداية');return}
+  say('جارٍ الإرسال…');
+  const r=await sb.from('leave_requests').insert({employee_id:me.id,leave_type:$('#rt').value,from_day:f,to_day:t});
+  if(r.error){say('تعذر إرسال الطلب');return}
+  msg='تم إرسال طلب الإجازة، وهيظهر هنا بحالة معلّق لحد ما المدير يرد.';await loadAll();render();
+}
+async function sendPerm(){
+  const d=$('#pd').value,h=Number($('#ph').value);
+  if(!d||!(h>0)){say('اختار اليوم والمدة');return}
+  say('جارٍ الإرسال…');
+  const r=await sb.from('permission_requests').insert({employee_id:me.id,day:d,perm_type:$('#pt').value,hours:h,note:$('#pn').value.trim()||null});
+  if(r.error){say('تعذر إرسال الطلب');return}
+  msg='تم إرسال طلب الإذن، وهيظهر هنا بحالة معلّق لحد ما المدير يرد.';await loadAll();render();
 }
 
 function render(){
   const app=$('#app');
   if(!me){app.innerHTML=loginV();$('#lf').onsubmit=e=>{e.preventDefault();login()};return}
   const top=`<div class="top"><h1>قوى العمل <span>${esc(me.full_name)}</span></h1><button class="btn g s" data-a="out">خروج</button></div>`;
-  if(me.role!=='manager'){app.innerHTML=top+'<div class="card empty">أهلًا '+esc(me.full_name)+'. صفحة الموظف (ورديتي وطلباتي) هتكون في الخطوة الجاية.</div>';return}
+  if(me.role!=='manager'){
+    const T=[['my','ورديتي'],['rq','طلباتي']];
+    app.innerHTML=top+'<nav>'+T.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-v="${t[0]}">${t[1]}</button>`).join('')+'</nav>'+(tab==='rq'?rqV():myV());return}
   const T=[['sch','الجدول'],['emp','الموظفون'],['req','الطلبات']];
   app.innerHTML=top+'<nav>'+T.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-v="${t[0]}">${t[1]}${t[0]==='req'&&pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button>`).join('')+'</nav>'+({sch:schV,emp:empV,req:reqV})[tab]();
 }
@@ -255,6 +293,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='wk'){wk=addD(wk,Number(b.dataset.n));await loadOv();render()}
   else if(a==='cell')await cell(id,b.dataset.d);
   else if(a==='addEmp')await createEmp();
+  else if(a==='sendLeave')await sendLeave();
+  else if(a==='sendPerm')await sendPerm();
   else if(a==='act'){const p=profs.find(x=>x.id===id);const r=await sb.from('profiles').update({active:!p.active}).eq('id',id);if(r.error)alert('تعذر الحفظ');await loadAll();render()}
   else if(a==='dec'){const r=await sb.from(b.dataset.k).update({status:b.dataset.v}).eq('id',id);if(r.error)alert('تعذر الحفظ');await loadAll();render()}
 });
