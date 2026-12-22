@@ -218,10 +218,11 @@ async function loadAll(){
 }
 /* ---------- إشعارات الموبايل للمدير ---------- */
 let pollTimer=null,toastTimer=null,checkingReqs=false;
-const notifSup=()=>typeof Notification!=='undefined';
-const notifPerm=()=>notifSup()?Notification.permission:'unsupported';
+const isApk=()=>!!(window.AndroidApp&&window.AndroidApp.isNative&&window.AndroidApp.isNative());
+const notifSup=()=>isApk()||typeof Notification!=='undefined';
+const notifPerm=()=>isApk()?(window.AndroidApp.hasNotificationPermission()?'granted':'default'):(notifSup()?Notification.permission:'unsupported');
 const notifPrefOn=()=>lsGet('sw_notif_off')!=='1';
-const notifActive=()=>notifSup()&&Notification.permission==='granted'&&notifPrefOn();
+const notifActive=()=>notifPerm()==='granted'&&notifPrefOn();
 const seenKey=()=>me?'sw_seen_'+me.id:'';
 function getSeen(){
   try{const v=JSON.parse(lsGet(seenKey())||'null');if(v&&Array.isArray(v.l)&&Array.isArray(v.p))return v}catch(e){}
@@ -246,6 +247,7 @@ async function fireNotif(title,body,tag){
   showToast(title,body);
   try{if(navigator.vibrate)navigator.vibrate([150,80,150])}catch(e){}
   if(!notifActive())return;
+  if(isApk()){try{window.AndroidApp.notify(String(title),String(body),String(tag||'sw-req'))}catch(e){}return}
   const opt={body,icon:'icon-192.png',badge:'icon-192.png',tag:tag||'sw-req',renotify:true,dir:'rtl',lang:'ar',data:{url:'./#req'}};
   try{
     if('serviceWorker' in navigator){
@@ -303,6 +305,13 @@ function startPoll(){
 }
 function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
 async function toggleNotif(){
+  if(isApk()){
+    if(!window.AndroidApp.hasNotificationPermission()){window.AndroidApp.requestNotificationPermission();return}
+    const on=notifPrefOn();
+    lsSet('sw_notif_off',on?'1':'0');
+    msg=on?'تم إيقاف تنبيهات الموبايل مؤقتًا.':'تم تفعيل تنبيهات الموبايل.';
+    render();return;
+  }
   if(!notifSup()){alert('متصفحك لا يدعم إشعارات الموبايل. لو بتستخدم آيفون، أضف التطبيق للشاشة الرئيسية أولًا.');return}
   if(Notification.permission==='denied'){alert('الإشعارات مرفوضة من إعدادات المتصفح. افتح إعدادات الموقع واسمح بالإشعارات ثم أعد المحاولة.');render();return}
   if(Notification.permission==='default'){
@@ -536,6 +545,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function csvDl(head,rows,name){
   const q=v=>{let s=String(v==null?'':v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
   const csv='\ufeff'+[head].concat(rows).map(r=>r.map(q).join(',')).join('\r\n');
+  if(isApk()){try{window.AndroidApp.saveFile(name,'text/csv',csv);return}catch(e){}}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
 }
 function repV(){
@@ -725,7 +735,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='addEv')await addEv();
   else if(a==='push')await pushSheet();
   else if(a==='schCsv'){const R=weekData('');csvDl(R.head,R.rows,'weekly-schedule-'+ymd(wk)+'-to-'+ymd(addD(wk,6))+'.csv')}
-  else if(a==='print')window.print();
+  else if(a==='print'){if(isApk()){window.AndroidApp.printPage()}else{window.print()}}
   else if(a==='csv'){const R=repData();const fn=rp.kind==='s'?'weekly-schedule-'+ymd(wk)+'-to-'+ymd(addD(wk,6))+'.csv':'report-'+(rp.kind==='l'?'leaves':'breaks')+'-'+rp.from+'-to-'+rp.to+'.csv';csvDl(R.head,R.rows,fn)}
   else if(a==='delRow'){if(b.dataset.k==='leave_requests'&&!confirm('هل تريد حذف/إلغاء هذه الإجازة؟'))return;const r=await sb.from(b.dataset.k).delete().eq('id',id);if(r.error)alert('تعذر الحذف أو الإلغاء');await loadAll();render()}
   else if(a==='act'){const p=profs.find(x=>x.id===id);const r=await sb.from('profiles').update({active:!p.active}).eq('id',id);if(r.error)alert('تعذر الحفظ');await loadAll();render()}
@@ -750,6 +760,7 @@ document.addEventListener('change',async ev=>{
   if(r.error)alert('تعذر الحفظ');
   await loadAll();render();
 });
+window.__openRequests=async()=>{if(me&&me.role==='manager'){tab='req';msg='';await loadAll();render()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkNewReqs()});
 addEventListener('online',()=>checkNewReqs());
 if('serviceWorker' in navigator){
