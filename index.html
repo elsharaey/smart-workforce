@@ -43,6 +43,28 @@ td:first-child,th:first-child{text-align:right;position:sticky;right:0;backgroun
 .login{max-width:360px;margin:12vh auto 0}.login label{margin-bottom:10px}.login input{width:100%}
 .err{color:var(--no);font-size:13px;min-height:20px}
 .badge{background:var(--no);color:#fff;border-radius:10px;padding:0 7px;font-size:11px;margin-inline-start:4px}
+.print-only{display:none}
+details.card summary{cursor:pointer;font-weight:600;color:var(--pri);list-style:none}
+details.card summary::-webkit-details-marker{display:none}
+details.card[open] summary{margin-bottom:10px}
+@media print{
+  @page{size:landscape;margin:10mm}
+  :root{--bg:#fff;--card:#fff;--ink:#111;--mut:#444;--line:#888;--pri:#0f5c6e;--m:#fbe7b5;--e:#cfe3f7;--n:#d8d3f3;--o:#e8ecef;--L:#c9ead8}
+  body{background:#fff;color:#111;padding:0;font-size:13px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{max-width:none;padding:0}
+  .top,nav,.no-print,.wk button,details.card,.note{display:none!important}
+  .print-only{display:block;margin:0 0 10px;font-size:18px;font-weight:700;text-align:center}
+  .wk{margin-bottom:8px;justify-content:center}.wk b{font-size:15px}
+  .sc{overflow:visible;border:1px solid #666;border-radius:0}
+  table{font-size:12px}
+  th,td{border:1px solid #666;padding:6px 5px}
+  th{background:#edf2f4!important;color:#111!important}
+  td:first-child,th:first-child{position:static;background:#fff!important}
+  th:first-child{background:#edf2f4!important}
+  .cell{color:#111!important;border-radius:0;padding:4px 2px}
+  .ov{outline:none}
+  .c-m,.c-e,.c-n,.c-o,.c-L{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
@@ -70,7 +92,7 @@ const sb=(()=>{
   function from(table){
     const q={m:'GET',p:new URLSearchParams(),b:null,h:{},one:false};
     const o={
-      select(c){q.p.set('select',c||'*');return o},
+      select(c){q.p.set('select',c||'*');if(q.m!=='GET')q.h.Prefer=(q.h.Prefer?q.h.Prefer+',':'')+'return=representation';return o},
       order(c,x){q.p.append('order',c+'.'+((x&&x.ascending===false)?'desc':'asc'));return o},
       gte(c,v){q.p.append(c,'gte.'+v);return o},
       lte(c,v){q.p.append(c,'lte.'+v);return o},
@@ -126,8 +148,9 @@ const TEAMS=['خدمة العملاء','السوشيال ميديا','الكول
 let me=null,profs=[],leaves=[],perms=[],evals=[],MAXB=2,ovs={},tab='sch',wk=wkOf(new Date()),msg='',gsMsg='',dept='',bday=ymd(new Date());
 
 const emps=()=>profs.filter(p=>p.role==='employee'&&(!dept||p.manager_id===dept));
+const leaveOf=(p,d)=>leaves.find(l=>l.employee_id===p.id&&l.status==='approved'&&l.from_day<=d&&d<=l.to_day);
 const eff=(p,d)=>{
-  if(leaves.some(l=>l.employee_id===p.id&&l.status==='approved'&&l.from_day<=d&&d<=l.to_day))return 'L';
+  if(leaveOf(p,d))return 'L';
   const o=ovs[p.id+'|'+d];if(o)return o;
   return (p.rest_days||[]).includes(parse(d).getDay())?'o':(p.shift||'');
 };
@@ -179,15 +202,67 @@ function loginV(){return `<form class="card login" id="lf"><h1>قوى العمل
 <label>الباسورد<input id="lp" type="password" autocomplete="current-password" dir="ltr"></label>
 <div class="err" id="le">${esc(msg)}</div><button class="btn" id="lb" style="width:100%">دخول</button></form>`}
 
+function mgrLeaveCard(){
+  const E=emps().filter(p=>p.active),t=ymd(new Date());
+  if(!E.length)return '';
+  return `<div class="card no-print"><h2>تسجيل إجازة لموظف</h2><div class="bar">
+<label>الموظف<select id="mle">${E.map(p=>`<option value="${p.id}">${esc(p.full_name)}</option>`).join('')}</select></label>
+<label>النوع<select id="mlt">${Object.keys(LT).map(k=>`<option value="${k}">${LT[k]}</option>`).join('')}</select></label>
+<label>من<input type="date" id="mlf" value="${t}"></label>
+<label>إلى<input type="date" id="mlto" value="${t}"></label>
+<button class="btn" data-a="addMgrLeave">تسجيل واعتماد</button>
+<span class="note" id="msg">${esc(msg)}</span></div>
+<p class="note" style="margin:0">تُعتمد الإجازة فورًا، وتظهر تلقائيًا في الجدول الأسبوعي وتُخصم من الرصيد (للإجازة السنوية).</p></div>`;
+}
+async function addMgrLeave(){
+  const e=$('#mle')&&$('#mle').value,lt=$('#mlt').value,f=$('#mlf').value,t=$('#mlto').value;
+  if(!e){say('اختر الموظف');return}
+  if(!f||!t||t<f){say('تأكد من التواريخ: النهاية لازم تكون بعد البداية');return}
+  const p=profs.find(x=>x.id===e);
+  if(leaves.some(l=>l.employee_id===e&&l.status==='approved'&&l.from_day<=t&&f<=l.to_day)){
+    if(!confirm('يوجد إجازة معتمدة لـ '+(p?p.full_name:'الموظف')+' متداخلة مع هذه الفترة. هل تريد المتابعة؟'))return;
+  }
+  say('جارٍ تسجيل الإجازة…');
+  let r=await sb.from('leave_requests').insert({employee_id:e,leave_type:lt,from_day:f,to_day:t,status:'approved'}).select().maybeSingle();
+  if(r.error){
+    const r2=await sb.from('leave_requests').insert({employee_id:e,leave_type:lt,from_day:f,to_day:t}).select().maybeSingle();
+    if(r2.error){say('تعذر تسجيل الإجازة. تأكد من صلاحيات قاعدة البيانات.');return}
+    r=r2;
+  }
+  if(r.data&&r.data.id&&r.data.status!=='approved'){
+    const u=await sb.from('leave_requests').update({status:'approved'}).eq('id',r.data.id);
+    if(u.error){msg='تم تسجيل الطلب بحالة معلّق لكن تعذر اعتماده تلقائيًا.';await loadAll();render();return}
+  }
+  const ws=ymd(wk),we=ymd(addD(wk,6));
+  if(tab==='sch'&&(t<ws||f>we))wk=wkOf(parse(f));
+  msg='تم تسجيل إجازة '+(LT[lt]||'')+' لـ '+(p?p.full_name:'الموظف')+' ('+f+(t!==f?' إلى '+t:'')+') وتحديث الجدول الأسبوعي.';
+  await loadAll();render();
+}
+async function cancelLeave(id,d){
+  const p=profs.find(x=>x.id===id);if(!p)return;
+  const lv=leaveOf(p,d);if(!lv)return;
+  const q='إجازة '+(LT[lv.leave_type]||'')+' للموظف '+p.full_name+'\nمن '+lv.from_day+' إلى '+lv.to_day+'\n\nهل تريد إلغاء هذه الإجازة وإرجاع الجدول؟';
+  if(!confirm(q))return;
+  const r=await sb.from('leave_requests').delete().eq('id',lv.id);
+  if(r.error){alert('تعذر إلغاء الإجازة');return}
+  msg='تم إلغاء الإجازة وإرجاع الجدول.';
+  await loadAll();render();
+}
+
 function schV(){
   const ds=Array.from({length:7},(_,i)=>addD(wk,i)),E=emps().filter(p=>p.active);
-  let h=`<div class="wk"><button class="btn g s" data-a="wk" data-n="-7">الأسبوع السابق</button><b>${ds[0].getDate()}/${ds[0].getMonth()+1} – ${ds[6].getDate()}/${ds[6].getMonth()+1}</b><button class="btn g s" data-a="wk" data-n="7">الأسبوع التالي</button></div>`;
+  const rng=`${ds[0].getDate()}/${ds[0].getMonth()+1} – ${ds[6].getDate()}/${ds[6].getMonth()+1}`;
+  let h=`<h2 class="print-only">قوى العمل — الجدول الأسبوعي</h2><div class="wk"><button class="btn g s" data-a="wk" data-n="-7">الأسبوع السابق</button><b>${rng}</b><button class="btn g s" data-a="wk" data-n="7">الأسبوع التالي</button></div>`;
   if(!E.length)return h+'<div class="empty">أضف موظفين أولًا من تبويب الموظفون.</div>';
   h+='<div class="sc"><table><tr><th>الموظف'+ds.map(d=>`<th>${DN[d.getDay()]}<br>${d.getDate()}/${d.getMonth()+1}`).join('')+'</tr>';
-  E.forEach(p=>{h+=`<tr><td>${esc(p.full_name)}`+ds.map(d=>{const k=ymd(d),c=eff(p,k);
-    return `<td><button class="cell c-${c}${ovs[p.id+'|'+k]?' ov':''}" ${c==='L'?'disabled':`data-a="cell" data-id="${p.id}" data-d="${k}"`}>${c==='L'?'إجازة':c==='o'?'راحة':c?SH[c].n:'—'}</button>`}).join('')+'</tr>'});
+  E.forEach(p=>{h+=`<tr><td>${esc(p.full_name)}`+ds.map(d=>{const k=ymd(d),c=eff(p,k),lv=c==='L'?leaveOf(p,k):null;
+    const tx=c==='L'?('إجازة'+(lv&&LT[lv.leave_type]?' '+LT[lv.leave_type]:'')):c==='o'?'راحة':c?SH[c].n:'—';
+    const ti=lv?` title="إجازة ${esc(LT[lv.leave_type]||'')} (${lv.from_day} إلى ${lv.to_day}) — اضغط للإلغاء"`:'';
+    return `<td><button class="cell c-${c}${ovs[p.id+'|'+k]&&c!=='L'?' ov':''}"${ti} data-a="${c==='L'?'lvInfo':'cell'}" data-id="${p.id}" data-d="${k}">${tx}</button>`}).join('')+'</tr>'});
   ['m','e','n'].forEach(c=>{h+=`<tr><td><b>تغطية ${SH[c].n}</b>`+ds.map(d=>`<td>${E.filter(p=>eff(p,ymd(d))===c).length}`).join('')+'</tr>'});
-  return h+'</table></div><p class="note">الجدول يتعبّأ من وردية كل موظف وأيام راحته والإجازات المعتمدة. اضغط على أي خانة لتغيير ذلك اليوم فقط (يظهر بإطار منقّط).</p>';
+  h+='</table></div><div class="bar no-print" style="margin-top:10px"><button class="btn" data-a="schCsv">تحميل الجدول Excel (CSV)</button><button class="btn g" data-a="print">طباعة الجدول</button></div>';
+  h+='<p class="note">الجدول يتعبّأ من وردية كل موظف وأيام راحته والإجازات المعتمدة. اضغط على أي خانة وردية لتغيير ذلك اليوم فقط (يظهر بإطار منقّط)، أو على خانة إجازة لإلغائها.</p>';
+  return h+mgrLeaveCard();
 }
 
 function empV(){
@@ -215,12 +290,13 @@ function empV(){
 }
 
 function reqV(){
+  const pre=me.role==='manager'?mgrLeaveCard():'';
   const rows=[].concat(
     leaves.map(l=>({k:'leave_requests',id:l.id,e:l.employee_id,ty:'إجازة',t:`${LT[l.leave_type]||''} · ${l.from_day} إلى ${l.to_day}`,st:l.status,c:l.created_at})),
     perms.map(q=>({k:'permission_requests',id:q.id,e:q.employee_id,ty:'إذن',t:`${esc(q.perm_type)} · ${q.day} · ${Number(q.hours)} ساعة${q.note?' · '+esc(q.note):''}`,st:q.status,c:q.created_at}))
   ).sort((a,b)=>(a.st==='pending'?0:1)-(b.st==='pending'?0:1)||(a.c<b.c?1:-1));
-  if(!rows.length)return '<div class="empty">لا توجد طلبات.</div>';
-  return '<div class="card">'+rows.slice(0,200).map(x=>`<div class="row"><div><b>${nm(x.e)}</b> – ${x.ty}<small>${x.t}</small></div><div class="acts"><span class="tag t-${x.st}">${ST[x.st]}</span>${x.st==='pending'&&me.role==='manager'?`<button class="btn s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="approved">اعتماد</button><button class="btn d s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="rejected">رفض</button>`:''}${x.st==='pending'&&me.role!=='manager'?`<button class="btn d s" data-a="delRow" data-k="${x.k}" data-id="${x.id}">إلغاء الطلب</button>`:''}</div></div>`).join('')+'</div>';
+  if(!rows.length)return pre+'<div class="empty">لا توجد طلبات.</div>';
+  return pre+'<div class="card">'+rows.slice(0,200).map(x=>`<div class="row"><div><b>${nm(x.e)}</b> – ${x.ty}<small>${x.t}</small></div><div class="acts"><span class="tag t-${x.st}">${ST[x.st]}</span>${x.st==='pending'&&me.role==='manager'?`<button class="btn s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="approved">اعتماد</button><button class="btn d s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="rejected">رفض</button>`:''}${x.k==='leave_requests'&&me.role==='manager'?`<button class="btn d s" data-a="delRow" data-k="${x.k}" data-id="${x.id}">حذف</button>`:''}${x.st==='pending'&&me.role!=='manager'?`<button class="btn d s" data-a="delRow" data-k="${x.k}" data-id="${x.id}">إلغاء الطلب</button>`:''}</div></div>`).join('')+'</div>';
 }
 
 
@@ -276,8 +352,26 @@ function brkV(){
 }
 
 /* ---------- التقارير ---------- */
-const rp={kind:'l',from:ymd(new Date(new Date().getFullYear(),new Date().getMonth(),1)),to:ymd(new Date(new Date().getFullYear(),new Date().getMonth()+1,0)),emp:'',st:'approved'};
+const rp={kind:'s',from:ymd(new Date(new Date().getFullYear(),new Date().getMonth(),1)),to:ymd(new Date(new Date().getFullYear(),new Date().getMonth()+1,0)),emp:'',st:'approved'};
 const BH=['التاريخ','اليوم','الموظف','الوردية','وجبة (30 د)','راحة (15 د)'];
+function weekData(empId){
+  const ds=Array.from({length:7},(_,i)=>addD(wk,i));
+  const E=emps().filter(p=>p.active&&(!empId||p.id===empId));
+  const head=['الموظف'].concat(ds.map(d=>DN[d.getDay()]+' '+d.getDate()+'/'+(d.getMonth()+1)));
+  const lbl=(p,k)=>{
+    const c=eff(p,k);
+    if(c==='L'){const lv=leaveOf(p,k);return 'إجازة'+(lv&&LT[lv.leave_type]?' ('+LT[lv.leave_type]+')':'')}
+    if(c==='o')return 'راحة';
+    return c?SH[c].n:'—';
+  };
+  const rows=E.map(p=>[p.full_name].concat(ds.map(d=>lbl(p,ymd(d)))));
+  if(!empId&&E.length){
+    ['m','e','n'].forEach(c=>{
+      rows.push(['تغطية '+SH[c].n].concat(ds.map(d=>E.filter(p=>eff(p,ymd(d))===c).length)));
+    });
+  }
+  return {head,rows,ds,E};
+}
 function repLeaves(){
   const rows=[];
   leaves.filter(l=>l.from_day<=rp.to&&l.to_day>=rp.from&&(!rp.emp||l.employee_id===rp.emp)&&(!rp.st||l.status===rp.st)).sort((a,b)=>a.from_day<b.from_day?-1:1).forEach(l=>{
@@ -288,7 +382,7 @@ function repLeaves(){
   });
   return {head:['الموظف','النوع','من','إلى','الأيام داخل الفترة','الحالة'],rows:rows};
 }
-const repData=()=>rp.kind==='l'?repLeaves():{head:BH,rows:brkRows(rp.from,rp.to,rp.emp)};
+const repData=()=>rp.kind==='s'?weekData(rp.emp):rp.kind==='l'?repLeaves():{head:BH,rows:brkRows(rp.from,rp.to,rp.emp)};
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function csvDl(head,rows,name){
@@ -298,7 +392,22 @@ function csvDl(head,rows,name){
 }
 function repV(){
   const o=(v,t,c)=>`<option value="${v}"${c===v?' selected':''}>${t}</option>`;
-  let h=`<div class="card"><h2>تقرير</h2><div class="bar"><label>النوع<select data-c="rp" data-f="kind">${o('l','الإجازات',rp.kind)}${o('b','البريكات',rp.kind)}</select></label><label>من<input type="date" data-c="rp" data-f="from" value="${rp.from}"></label><label>إلى<input type="date" data-c="rp" data-f="to" value="${rp.to}"></label><label>الموظف<select data-c="rp" data-f="emp">${o('','الكل',rp.emp)}${emps().map(p=>o(p.id,esc(p.full_name),rp.emp)).join('')}</select></label>${rp.kind==='l'?`<label>الحالة<select data-c="rp" data-f="st">${o('approved','المعتمدة',rp.st)}${o('','الكل',rp.st)}${o('pending','المعلّقة',rp.st)}</select></label>`:''}<button class="btn" data-a="csv">تحميل ملف Excel (CSV)</button></div></div>`;
+  const isS=rp.kind==='s';
+  const title=isS?'الجدول الأسبوعي':rp.kind==='l'?'تقرير الإجازات':'تقرير البريكات';
+  let h=`<h2 class="print-only">قوى العمل — ${title}</h2>`;
+  h+=`<div class="card no-print"><h2>تقرير</h2><div class="bar"><label>النوع<select data-c="rp" data-f="kind">${o('s','الجدول الأسبوعي',rp.kind)}${o('l','الإجازات',rp.kind)}${o('b','البريكات',rp.kind)}</select></label>${isS?'':`<label>من<input type="date" data-c="rp" data-f="from" value="${rp.from}"></label><label>إلى<input type="date" data-c="rp" data-f="to" value="${rp.to}"></label>`}<label>الموظف<select data-c="rp" data-f="emp">${o('','الكل',rp.emp)}${emps().map(p=>o(p.id,esc(p.full_name),rp.emp)).join('')}</select></label>${rp.kind==='l'?`<label>الحالة<select data-c="rp" data-f="st">${o('approved','المعتمدة',rp.st)}${o('','الكل',rp.st)}${o('pending','المعلّقة',rp.st)}</select></label>`:''}<button class="btn" data-a="csv">تحميل ملف Excel (CSV)</button><button class="btn g" data-a="print">طباعة</button></div></div>`;
+  if(isS){
+    const W=weekData(rp.emp),ds=W.ds;
+    h+=`<div class="wk"><button class="btn g s" data-a="wk" data-n="-7">الأسبوع السابق</button><b>${ds[0].getDate()}/${ds[0].getMonth()+1} – ${ds[6].getDate()}/${ds[6].getMonth()+1}</b><button class="btn g s" data-a="wk" data-n="7">الأسبوع التالي</button></div>`;
+    if(!W.E.length)return h+'<div class="empty">لا يوجد موظفون نشطون للعرض.</div>'+gsV();
+    h+='<div class="sc"><table><tr><th>الموظف'+ds.map(d=>`<th>${DN[d.getDay()]}<br>${d.getDate()}/${d.getMonth()+1}`).join('')+'</tr>';
+    W.E.forEach(p=>{h+=`<tr><td>${esc(p.full_name)}`+ds.map(d=>{const k=ymd(d),c=eff(p,k),lv=c==='L'?leaveOf(p,k):null;
+      const tx=c==='L'?('إجازة'+(lv&&LT[lv.leave_type]?' ('+LT[lv.leave_type]+')':'')):c==='o'?'راحة':c?SH[c].n:'—';
+      return `<td class="c-${c}">${tx}`}).join('')+'</tr>'});
+    if(!rp.emp)['m','e','n'].forEach(c=>{h+=`<tr><td><b>تغطية ${SH[c].n}</b>`+ds.map(d=>`<td>${W.E.filter(p=>eff(p,ymd(d))===c).length}`).join('')+'</tr>'});
+    h+='</table></div><p class="note">ملف Excel والطباعة يخرجان الجدول الأسبوعي المعروض أعلاه شاملًا الورديات والراحات والإجازات المعتمدة.</p>';
+    return h+gsV();
+  }
   if(!rp.from||!rp.to||rp.to<rp.from)return h+'<div class="empty">اختر فترة صحيحة: تاريخ النهاية بعد البداية.</div>'+gsV();
   if(rp.kind==='b'&&(parse(rp.to)-parse(rp.from))/864e5>92)return h+'<div class="empty">تقرير البريكات حتى 3 أشهر في المرة الواحدة.</div>'+gsV();
   const R=repData();
@@ -312,7 +421,7 @@ function repV(){
 
 /* ---------- Google Sheets (عبر Apps Script) ---------- */
 function gsV(){
-  return `<div class="card" style="margin-top:14px"><h2>Google Sheets</h2><div class="bar"><label style="flex:1;min-width:220px">رابط تطبيق الويب (Apps Script)<input value="${esc(lsGet('sw_gs_url'))}" data-c="shu" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label><label>المفتاح السري<input value="${esc(lsGet('sw_gs_key'))}" data-c="shk" dir="ltr" type="password" autocomplete="off"></label><button class="btn" data-a="push">مزامنة الآن</button></div>${gsMsg?`<p class="note" style="margin:0">${esc(gsMsg)}</p>`:''}<p class="note" style="margin:6px 0 0">يكتب في 4 تبويبات (الموظفون، الجدول، الإجازات، البريكات) ويمسح محتواها القديم. الجدول والبريكات للأسبوع المعروض في تبويب الجدول.</p></div>`;
+  return `<div class="card no-print" style="margin-top:14px"><h2>Google Sheets</h2><div class="bar"><label style="flex:1;min-width:220px">رابط تطبيق الويب (Apps Script)<input value="${esc(lsGet('sw_gs_url'))}" data-c="shu" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label><label>المفتاح السري<input value="${esc(lsGet('sw_gs_key'))}" data-c="shk" dir="ltr" type="password" autocomplete="off"></label><button class="btn" data-a="push">مزامنة الآن</button></div>${gsMsg?`<p class="note" style="margin:0">${esc(gsMsg)}</p>`:''}<p class="note" style="margin:6px 0 0">يكتب في 4 تبويبات (الموظفون، الجدول، الإجازات، البريكات) ويمسح محتواها القديم. الجدول والبريكات للأسبوع المعروض في تبويب الجدول.</p></div>`;
 }
 async function pushSheet(){
   const url=lsGet('sw_gs_url').trim(),key=lsGet('sw_gs_key');
@@ -432,6 +541,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='out'){await sb.auth.signOut();me=null;profs=[];leaves=[];perms=[];msg='';render()}
   else if(a==='wk'){wk=addD(wk,Number(b.dataset.n));await loadOv();render()}
   else if(a==='cell')await cell(id,b.dataset.d);
+  else if(a==='lvInfo')await cancelLeave(id,b.dataset.d);
+  else if(a==='addMgrLeave')await addMgrLeave();
   else if(a==='addEmp')await createEmp();
   else if(a==='sendLeave')await sendLeave();
   else if(a==='sendPerm')await sendPerm();
@@ -441,8 +552,10 @@ document.addEventListener('click',async ev=>{
   else if(a==='rstpw')await rstpw(id);
   else if(a==='addEv')await addEv();
   else if(a==='push')await pushSheet();
-  else if(a==='csv'){const R=repData();csvDl(R.head,R.rows,'report-'+(rp.kind==='l'?'leaves':'breaks')+'-'+rp.from+'-to-'+rp.to+'.csv')}
-  else if(a==='delRow'){const r=await sb.from(b.dataset.k).delete().eq('id',id);if(r.error)alert('تعذر الحذف أو الإلغاء');await loadAll();render()}
+  else if(a==='schCsv'){const R=weekData('');csvDl(R.head,R.rows,'weekly-schedule-'+ymd(wk)+'-to-'+ymd(addD(wk,6))+'.csv')}
+  else if(a==='print')window.print();
+  else if(a==='csv'){const R=repData();const fn=rp.kind==='s'?'weekly-schedule-'+ymd(wk)+'-to-'+ymd(addD(wk,6))+'.csv':'report-'+(rp.kind==='l'?'leaves':'breaks')+'-'+rp.from+'-to-'+rp.to+'.csv';csvDl(R.head,R.rows,fn)}
+  else if(a==='delRow'){if(b.dataset.k==='leave_requests'&&!confirm('هل تريد حذف/إلغاء هذه الإجازة؟'))return;const r=await sb.from(b.dataset.k).delete().eq('id',id);if(r.error)alert('تعذر الحذف أو الإلغاء');await loadAll();render()}
   else if(a==='act'){const p=profs.find(x=>x.id===id);const r=await sb.from('profiles').update({active:!p.active}).eq('id',id);if(r.error)alert('تعذر الحفظ');await loadAll();render()}
   else if(a==='dec'){const r=await sb.from(b.dataset.k).update({status:b.dataset.v}).eq('id',id);if(r.error)alert('تعذر الحفظ');await loadAll();render()}
 });
