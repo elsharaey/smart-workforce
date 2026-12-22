@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>قوى العمل</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5c6e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#edf2f4;--card:#fff;--ink:#12262b;--mut:#5d7479;--line:#d3dee1;--pri:#0f5c6e;--on:#fff;--m:#fbe7b5;--e:#cfe3f7;--n:#d8d3f3;--o:#e3e8ea;--L:#c9ead8;--ok:#1f7a4d;--no:#b3372f;--wait:#a86a00}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0d1a1e;--card:#15262b;--ink:#e6f0f2;--mut:#8fa8ad;--line:#27414a;--pri:#4cb7cc;--on:#08191d;--m:#5a4614;--e:#173f63;--n:#33305f;--o:#27373c;--L:#1b5238;--ok:#58c48b;--no:#ef8a82;--wait:#e8b64e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 Tahoma,system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px 30px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 0 6px}
+h1{margin:0;font-size:22px}h1 span{color:var(--pri)}h2{font-size:18px;margin:4px 0 10px}h3{font-size:15px;margin:16px 0 6px}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:2px solid var(--line);margin-bottom:14px}
+nav button{flex:none;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:9px 12px;font:600 14px inherit;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--pri);border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 9px;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.btn{background:var(--pri);color:var(--on);border:0;border-radius:6px;padding:9px 14px;font:600 14px inherit;cursor:pointer}
+.btn.g{background:none;color:var(--pri);border:1px solid var(--pri)}.btn.d{background:none;color:var(--no);border:1px solid var(--no)}.btn.s{padding:3px 9px;font-size:12px}
+.sc{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{background:var(--bg);font-weight:600;color:var(--mut)}
+td:first-child,th:first-child{text-align:right;position:sticky;right:0;background:var(--card)}th:first-child{background:var(--bg)}
+.cell{width:100%;min-width:62px;border:0;border-radius:5px;padding:6px 2px;font:600 12px inherit;color:var(--ink);cursor:pointer;background:transparent}
+.c-m{background:var(--m)}.c-e{background:var(--e)}.c-n{background:var(--n)}.c-o{background:var(--o);color:var(--mut)}.c-L{background:var(--L);cursor:default}
+.ov{outline:2px dashed var(--pri);outline-offset:-2px}
+.tag{display:inline-block;border-radius:20px;padding:1px 10px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.t-pending{color:var(--wait)}.t-approved{color:var(--ok)}.t-rejected{color:var(--no)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.row:last-child{border:0}
+.row small{display:block;color:var(--mut)}.acts{display:flex;gap:6px;align-items:center}
+.empty{text-align:center;color:var(--mut);padding:26px 10px}.note{font-size:12px;color:var(--mut)}
+.wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}.wk b{flex:1;text-align:center}
+.login{max-width:360px;margin:12vh auto 0}.login label{margin-bottom:10px}.login input{width:100%}
+.err{color:var(--no);font-size:13px;min-height:20px}
+.badge{background:var(--no);color:#fff;border-radius:10px;padding:0 7px;font-size:11px;margin-inline-start:4px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p style="text-align:center;padding-top:38vh;color:#5d7479">جارٍ تحميل قوى العمل…</p></div>
+<script>
+const SB_URL='https://nqrptjzgelhyisffipvo.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xcnB0anpnZWxoeWlzZmZpcHZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3Njg1NzQsImV4cCI6MjExMzM0NDU3NH0.B1fToa8TDTaH6T7pjhlXuaKMnTdBKj9TV2av6lIk6G4'; // المفتاح العام (anon) آمن هنا. لا تضع service_role أبدًا.
+/* عميل Supabase مصغّر مدمج: لا يعتمد على أي موقع خارجي */
+const sb=(()=>{
+  const K='sw_session';let S=null;
+  try{S=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
+  const keep=s=>{S=s;try{s?localStorage.setItem(K,JSON.stringify(s)):localStorage.removeItem(K)}catch(e){}};
+  const H=(tok,x)=>Object.assign({apikey:SB_KEY,Authorization:'Bearer '+(tok||SB_KEY),'Content-Type':'application/json'},x||{});
+  async function authCall(path,body){
+    const r=await fetch(SB_URL+'/auth/v1/'+path,{method:'POST',headers:H(),body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));return r.ok?{data:j}:{error:j};
+  }
+  async function fresh(){
+    if(!S)return null;
+    if(S.expires_at*1000-Date.now()>60000)return S;
+    const r=await authCall('token?grant_type=refresh_token',{refresh_token:S.refresh_token});
+    if(r.error){keep(null);return null}
+    keep(r.data);return S;
+  }
+  function from(table){
+    const q={m:'GET',p:new URLSearchParams(),b:null,h:{},one:false};
+    const o={
+      select(c){q.p.set('select',c||'*');return o},
+      order(c,x){q.p.append('order',c+'.'+((x&&x.ascending===false)?'desc':'asc'));return o},
+      gte(c,v){q.p.append(c,'gte.'+v);return o},
+      lte(c,v){q.p.append(c,'lte.'+v);return o},
+      eq(c,v){q.p.append(c,'eq.'+v);return o},
+      update(v){q.m='PATCH';q.b=v;return o},
+      upsert(v){q.m='POST';q.b=v;q.h.Prefer='resolution=merge-duplicates';return o},
+      insert(v){q.m='POST';q.b=v;return o},
+      delete(){q.m='DELETE';return o},
+      maybeSingle(){q.one=true;return o},
+      then(res,rej){return run().then(res,rej)}
+    };
+    async function run(){
+      const s=await fresh(),qs=q.p.toString();
+      const r=await fetch(SB_URL+'/rest/v1/'+table+(qs?'?'+qs:''),{method:q.m,headers:H(s&&s.access_token,q.h),body:q.b?JSON.stringify(q.b):undefined});
+      const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+      if(!r.ok)return{data:null,error:j||{message:'error'}};
+      return{data:q.one?(Array.isArray(j)?(j[0]||null):j):j,error:null};
+    }
+    return o;
+  }
+  return{
+    from:from,
+    auth:{
+      async getSession(){const s=await fresh();return{data:{session:s?{user:s.user}:null}}},
+      async signInWithPassword(c){const r=await authCall('token?grant_type=password',{email:c.email,password:c.password});if(r.error)return{error:r.error};keep(r.data);return{error:null}},
+      async updatePassword(pw){const s=await fresh();if(!s)return{error:{message:'no session'}};const r=await fetch(SB_URL+'/auth/v1/user',{method:'PUT',headers:H(s.access_token),body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));return r.ok?{error:null}:{error:j}},
+      async signOut(){if(S)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:H(S.access_token)}).catch(()=>{});keep(null)}
+    },
+    functions:{
+      async invoke(n,o){
+        const s=await fresh();
+        const r=await fetch(SB_URL+'/functions/v1/'+n,{method:'POST',headers:H(s&&s.access_token),body:JSON.stringify(o.body)});
+        const j=await r.json().catch(()=>({}));
+        return r.ok?{data:j,error:null}:{data:null,error:{context:{json:async()=>j}}};
+      }
+    }
+  };
+})();
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const wkOf=d=>addD(d,-((d.getDay()+1)%7));
+const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const SH={m:{n:'صباحي',t:'08–16'},e:{n:'مسائي',t:'16–24'},n:{n:'ليلي',t:'00–08'}};
+const LT={annual:'سنوية',sick:'مرضية',casual:'عارضة'};
+const ST={pending:'معلّق',approved:'معتمد',rejected:'مرفوض'};
+const TEAMS=['خدمة العملاء','السوشيال ميديا','الكول سنتر'];
+
+let me=null,profs=[],leaves=[],perms=[],evals=[],MAXB=2,ovs={},tab='sch',wk=wkOf(new Date()),msg='',gsMsg='',dept='',bday=ymd(new Date());
+
+const emps=()=>profs.filter(p=>p.role==='employee'&&(!dept||p.manager_id===dept));
+const eff=(p,d)=>{
+  if(leaves.some(l=>l.employee_id===p.id&&l.status==='approved'&&l.from_day<=d&&d<=l.to_day))return 'L';
+  const o=ovs[p.id+'|'+d];if(o)return o;
+  return (p.rest_days||[]).includes(parse(d).getDay())?'o':(p.shift||'');
+};
+const wdays=(p,f,t)=>{let n=0;for(let d=parse(f);d<=parse(t);d.setDate(d.getDate()+1))if(!(p.rest_days||[]).includes(d.getDay()))n++;return n};
+const used=p=>leaves.filter(l=>l.employee_id===p.id&&l.status==='approved'&&l.leave_type==='annual').reduce((a,l)=>a+wdays(p,l.from_day,l.to_day),0);
+const nm=id=>{const p=profs.find(x=>x.id===id);return p?esc(p.full_name):'—'};
+const pendingCount=()=>leaves.filter(l=>l.status==='pending').length+perms.filter(q=>q.status==='pending').length;
+function say(t){msg=t;const e=$('#msg');if(e)e.textContent=t}
+
+/* ---------- بيانات ---------- */
+async function loadOv(){
+  const r=await sb.from('shift_overrides').select('*').gte('day',ymd(wk)).lte('day',ymd(addD(wk,6)));
+  ovs={};(r.data||[]).forEach(o=>{ovs[o.employee_id+'|'+o.day]=o.code});
+}
+async function loadAll(){
+  const [p,l,q,ev,st]=await Promise.all([
+    sb.from('profiles').select('*').order('created_at'),
+    sb.from('leave_requests').select('*').order('created_at',{ascending:false}),
+    sb.from('permission_requests').select('*').order('created_at',{ascending:false}),
+    sb.from('evaluations').select('*').order('created_at',{ascending:false}),
+    sb.from('settings').select('*').maybeSingle()]);
+  if(p.error||l.error||q.error){say('تعذر تحميل البيانات. أعد تحميل الصفحة.')}
+  profs=p.data||[];leaves=l.data||[];perms=q.data||[];evals=ev.data||[];MAXB=(st.data&&st.data.max_on_break)||2;
+  await loadOv();
+}
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){me=null;render();return}
+  const r=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+  if(!r.data||!r.data.active){await sb.auth.signOut();me=null;msg='هذا الحساب غير مفعّل.';render();return}
+  me=r.data;
+  tab=me.role==='manager'?'sch':'my';
+  await loadAll();
+  render();
+}
+async function login(){
+  const u=$('#lu').value.trim(),p=$('#lp').value;
+  if(!u||!p){$('#le').textContent='اكتب اليوزر والباسورد';return}
+  $('#lb').disabled=true;
+  const em=u.includes('@')?u:u.toLowerCase()+'@smartworkforce.app';
+  const {error}=await sb.auth.signInWithPassword({email:em,password:p});
+  if(error){$('#lb').disabled=false;$('#le').textContent='اليوزر أو الباسورد غير صحيح';return}
+  msg='';await boot();
+}
+
+/* ---------- الواجهات ---------- */
+function loginV(){return `<form class="card login" id="lf"><h1>قوى العمل <span>Smart Workforce</span></h1><p class="note">سجّل الدخول لإدارة الورديات والإجازات</p>
+<label>اليوزر<input id="lu" autocomplete="username" autocapitalize="none" dir="ltr"></label>
+<label>الباسورد<input id="lp" type="password" autocomplete="current-password" dir="ltr"></label>
+<div class="err" id="le">${esc(msg)}</div><button class="btn" id="lb" style="width:100%">دخول</button></form>`}
+
+function schV(){
+  const ds=Array.from({length:7},(_,i)=>addD(wk,i)),E=emps().filter(p=>p.active);
+  let h=`<div class="wk"><button class="btn g s" data-a="wk" data-n="-7">الأسبوع السابق</button><b>${ds[0].getDate()}/${ds[0].getMonth()+1} – ${ds[6].getDate()}/${ds[6].getMonth()+1}</b><button class="btn g s" data-a="wk" data-n="7">الأسبوع التالي</button></div>`;
+  if(!E.length)return h+'<div class="empty">أضف موظفين أولًا من تبويب الموظفون.</div>';
+  h+='<div class="sc"><table><tr><th>الموظف'+ds.map(d=>`<th>${DN[d.getDay()]}<br>${d.getDate()}/${d.getMonth()+1}`).join('')+'</tr>';
+  E.forEach(p=>{h+=`<tr><td>${esc(p.full_name)}`+ds.map(d=>{const k=ymd(d),c=eff(p,k);
+    return `<td><button class="cell c-${c}${ovs[p.id+'|'+k]?' ov':''}" ${c==='L'?'disabled':`data-a="cell" data-id="${p.id}" data-d="${k}"`}>${c==='L'?'إجازة':c==='o'?'راحة':c?SH[c].n:'—'}</button>`}).join('')+'</tr>'});
+  ['m','e','n'].forEach(c=>{h+=`<tr><td><b>تغطية ${SH[c].n}</b>`+ds.map(d=>`<td>${E.filter(p=>eff(p,ymd(d))===c).length}`).join('')+'</tr>'});
+  return h+'</table></div><p class="note">الجدول يتعبّأ من وردية كل موظف وأيام راحته والإجازات المعتمدة. اضغط على أي خانة لتغيير ذلك اليوم فقط (يظهر بإطار منقّط).</p>';
+}
+
+function empV(){
+  const so=(cur,blank)=>(blank?`<option value="">بدون وردية</option>`:'')+Object.keys(SH).map(k=>`<option value="${k}"${cur===k?' selected':''}>${SH[k].n} ${SH[k].t}</option>`).join('');
+  const rest=(p)=>DN.map((n,i)=>`<label style="flex-direction:row;align-items:center;gap:3px;font-size:12px"><input type="checkbox" ${p?`data-c="ef" data-id="${p.id}" data-f="rest" data-d="${i}"`:`id="nr${i}"`}${(p?(p.rest_days||[]).includes(i):i===5)?' checked':''}>${n}</label>`).join('');
+  let h=`<div class="card"><h2>إضافة موظف</h2><div class="bar">
+<label>الاسم بالكامل<input id="nn"></label>
+<label>اليوزر (إنجليزي)<input id="nu" dir="ltr" autocapitalize="none"></label>
+<label>الباسورد (8 أحرف على الأقل)<input id="np" type="text" dir="ltr" autocomplete="off"></label></div>
+<div class="bar">${me.is_owner?`<label>القسم (المدير)<select id="nm">${mgrOpts(me.id)}</select></label>`:''}<label>الفريق<select id="nt">${TEAMS.map(t=>`<option>${t}</option>`).join('')}</select></label>
+<label>الوردية<select id="ns">${so('m',false)}</select></label>
+<label>رصيد السنوي<input id="nb" type="number" min="0" value="21" style="width:90px"></label></div>
+<div class="bar"><b style="font-size:13px">أيام الراحة:</b>${rest(null)}</div>
+<div class="bar"><button class="btn" data-a="addEmp">إنشاء الحساب</button><span class="note" id="msg">${esc(msg)}</span></div></div>`;
+  const E=emps();
+  if(!E.length)return h+'<div class="empty">لا يوجد موظفون بعد.</div>'+mgrCard();
+  h+='<div class="card">';
+  E.forEach(p=>{const r=Number(p.annual_balance)-used(p);
+    h+=`<div class="row" style="align-items:flex-start${p.active?'':';opacity:.55'}"><div style="min-width:140px"><b>${esc(p.full_name)}</b><small>${esc(p.username)} · ${esc(p.team||'')}${me.is_owner?' · '+mgrName(p.manager_id):''}</small><small>السنوي المتبقي: <b style="color:var(--${r<0?'no':'ok'})">${r}</b> من ${Number(p.annual_balance)}</small></div>
+<div class="bar" style="margin:0">${me.is_owner?`<label>القسم<select data-c="ef" data-id="${p.id}" data-f="manager_id">${mgrOpts(p.manager_id)}</select></label>`:''}<label>الوردية<select data-c="ef" data-id="${p.id}" data-f="shift">${so(p.shift||'',true)}</select></label>
+<label>الرصيد<input type="number" min="0" style="width:72px" value="${Number(p.annual_balance)}" data-c="ef" data-id="${p.id}" data-f="bal"></label>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${rest(p)}</div>
+<button class="btn g s" data-a="rstpw" data-id="${p.id}">باسورد</button>${me.is_owner?`<button class="btn g s" data-a="promote" data-id="${p.id}">ترقية لمدير</button>`:''}<button class="btn ${p.active?'d':'g'} s" data-a="act" data-id="${p.id}">${p.active?'إيقاف':'تفعيل'}</button></div></div>`});
+  return h+'</div><p class="note">إيقاف الموظف يمنعه من الدخول ويخفيه من الجدول، وبياناته تفضل محفوظة.</p>'+mgrCard();
+}
+
+function reqV(){
+  const rows=[].concat(
+    leaves.map(l=>({k:'leave_requests',id:l.id,e:l.employee_id,ty:'إجازة',t:`${LT[l.leave_type]||''} · ${l.from_day} إلى ${l.to_day}`,st:l.status,c:l.created_at})),
+    perms.map(q=>({k:'permission_requests',id:q.id,e:q.employee_id,ty:'إذن',t:`${esc(q.perm_type)} · ${q.day} · ${Number(q.hours)} ساعة${q.note?' · '+esc(q.note):''}`,st:q.status,c:q.created_at}))
+  ).sort((a,b)=>(a.st==='pending'?0:1)-(b.st==='pending'?0:1)||(a.c<b.c?1:-1));
+  if(!rows.length)return '<div class="empty">لا توجد طلبات.</div>';
+  return '<div class="card">'+rows.slice(0,200).map(x=>`<div class="row"><div><b>${nm(x.e)}</b> – ${x.ty}<small>${x.t}</small></div><div class="acts"><span class="tag t-${x.st}">${ST[x.st]}</span>${x.st==='pending'&&me.role==='manager'?`<button class="btn s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="approved">اعتماد</button><button class="btn d s" data-a="dec" data-k="${x.k}" data-id="${x.id}" data-v="rejected">رفض</button>`:''}${x.st==='pending'&&me.role!=='manager'?`<button class="btn d s" data-a="delRow" data-k="${x.k}" data-id="${x.id}">إلغاء الطلب</button>`:''}</div></div>`).join('')+'</div>';
+}
+
+
+function myV(){
+  const ds=Array.from({length:7},(_,i)=>addD(wk,i));
+  const r=Number(me.annual_balance)-used(me);
+  let h=`<div class="card"><b>رصيد الإجازة السنوية المتبقي: <span style="color:var(--${r<0?'no':'ok'});font-size:22px">${r}</span> يوم</b><div class="note">من إجمالي ${Number(me.annual_balance)} يوم</div></div>`;
+  h+=`<div class="wk"><button class="btn g s" data-a="wk" data-n="-7">الأسبوع السابق</button><b>${ds[0].getDate()}/${ds[0].getMonth()+1} – ${ds[6].getDate()}/${ds[6].getMonth()+1}</b><button class="btn g s" data-a="wk" data-n="7">الأسبوع التالي</button></div>`;
+  h+='<div class="card">'+ds.map(d=>{const k=ymd(d),c=eff(me,k);
+    return `<div class="row"><span><b>${DN[d.getDay()]}</b> ${d.getDate()}/${d.getMonth()+1}</span><span class="cell c-${c}" style="display:inline-block;width:auto;min-width:110px;padding:5px 14px;text-align:center;cursor:default">${c==='L'?'إجازة معتمدة':c==='o'?'راحة':c?SH[c].n+' '+SH[c].t:'—'}</span></div>`}).join('')+'</div>';
+  return h;
+}
+function rqV(){
+  const t=ymd(new Date());
+  let h=`<p class="note" id="msg">${esc(msg)}</p>`;
+  h+=`<div class="card"><h2>طلب إجازة</h2><div class="bar"><label>النوع<select id="rt">${Object.keys(LT).map(k=>`<option value="${k}">${LT[k]}</option>`).join('')}</select></label><label>من<input type="date" id="rf" value="${t}"></label><label>إلى<input type="date" id="rto" value="${t}"></label><button class="btn" data-a="sendLeave">إرسال الطلب</button></div></div>`;
+  h+=`<div class="card"><h2>طلب إذن</h2><div class="bar"><label>النوع<select id="pt">${['تأخير صباحي','انصراف مبكر','خروج أثناء الوردية'].map(x=>`<option>${x}</option>`).join('')}</select></label><label>اليوم<input type="date" id="pd" value="${t}"></label><label>المدة بالساعات<input type="number" id="ph" min="0.5" max="12" step="0.5" value="1" style="width:90px"></label><label>ملاحظة<input id="pn" maxlength="200"></label><button class="btn" data-a="sendPerm">إرسال الطلب</button></div></div>`;
+  return h+'<h3>طلباتي</h3>'+reqV();
+}
+async function sendLeave(){
+  const f=$('#rf').value,t=$('#rto').value;
+  if(!f||!t||t<f){say('تأكد من التواريخ: النهاية لازم تكون بعد البداية');return}
+  say('جارٍ الإرسال…');
+  const r=await sb.from('leave_requests').insert({employee_id:me.id,leave_type:$('#rt').value,from_day:f,to_day:t});
+  if(r.error){say('تعذر إرسال الطلب');return}
+  msg='تم إرسال طلب الإجازة، وهيظهر هنا بحالة معلّق لحد ما المدير يرد.';await loadAll();render();
+}
+async function sendPerm(){
+  const d=$('#pd').value,h=Number($('#ph').value);
+  if(!d||!(h>0)){say('اختار اليوم والمدة');return}
+  say('جارٍ الإرسال…');
+  const r=await sb.from('permission_requests').insert({employee_id:me.id,day:d,perm_type:$('#pt').value,hours:h,note:$('#pn').value.trim()||null});
+  if(r.error){say('تعذر إرسال الطلب');return}
+  msg='تم إرسال طلب الإذن، وهيظهر هنا بحالة معلّق لحد ما المدير يرد.';await loadAll();render();
+}
+
+/* ---------- البريكات ---------- */
+const SHS={m:8,e:16,n:0};
+const tmf=m=>pad(Math.floor(m/60)%24)+':'+pad(m%60);
+function brkRows(from,to,empId){
+  const rows=[],a=parse(from),z=parse(to);
+  for(let d=new Date(a);d<=z;d.setDate(d.getDate()+1)){const k=ymd(d);
+    ['m','e','n'].forEach(c=>{const L=emps().filter(p=>p.active&&eff(p,k)===c);
+      L.forEach((p,i)=>{if(empId&&p.id!==empId)return;const g=Math.floor(i/MAXB);
+        rows.push([k,DN[d.getDay()],p.full_name,SH[c].n,tmf(SHS[c]*60+180+g*30),tmf(SHS[c]*60+360+g*15)])})})}
+  return rows;
+}
+function brkV(){
+  let h=`<div class="bar"><label>اليوم<input type="date" value="${bday}" data-c="bd"></label><label>أقصى عدد في نفس البريك<input type="number" min="1" max="20" value="${MAXB}" data-c="mx" style="width:90px"></label></div>`,any=0;
+  ['m','e','n'].forEach(c=>{const L=emps().filter(p=>p.active&&eff(p,bday)===c);if(!L.length)return;any=1;
+    h+=`<h3>${SH[c].n} <small class="note">${SH[c].t}</small></h3><div class="sc"><table><tr><th>الموظف<th>وجبة (30 د)<th>راحة (15 د)</tr>`+L.map((p,i)=>{const g=Math.floor(i/MAXB);return `<tr><td>${esc(p.full_name)}<td>${tmf(SHS[c]*60+180+g*30)}<td>${tmf(SHS[c]*60+360+g*15)}</tr>`}).join('')+'</table></div>'});
+  return h+(any?'<p class="note">يُوزَّع الموظفون على فترات متتالية بحيث لا يتجاوز من في البريك الحد المحدد. المواعيد مقترحة من النظام.</p>':'<div class="empty">لا توجد ورديات في هذا اليوم.</div>');
+}
+
+/* ---------- التقارير ---------- */
+const rp={kind:'l',from:ymd(new Date(new Date().getFullYear(),new Date().getMonth(),1)),to:ymd(new Date(new Date().getFullYear(),new Date().getMonth()+1,0)),emp:'',st:'approved'};
+const BH=['التاريخ','اليوم','الموظف','الوردية','وجبة (30 د)','راحة (15 د)'];
+function repLeaves(){
+  const rows=[];
+  leaves.filter(l=>l.from_day<=rp.to&&l.to_day>=rp.from&&(!rp.emp||l.employee_id===rp.emp)&&(!rp.st||l.status===rp.st)).sort((a,b)=>a.from_day<b.from_day?-1:1).forEach(l=>{
+    const p=profs.find(x=>x.id===l.employee_id);if(!p)return;
+    const f=l.from_day>rp.from?l.from_day:rp.from,t=l.to_day<rp.to?l.to_day:rp.to;
+    const n=l.leave_type==='annual'?wdays(p,f,t):Math.round((parse(t)-parse(f))/864e5)+1;
+    rows.push([p.full_name,LT[l.leave_type],l.from_day,l.to_day,n,ST[l.status]]);
+  });
+  return {head:['الموظف','النوع','من','إلى','الأيام داخل الفترة','الحالة'],rows:rows};
+}
+const repData=()=>rp.kind==='l'?repLeaves():{head:BH,rows:brkRows(rp.from,rp.to,rp.emp)};
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function csvDl(head,rows,name){
+  const q=v=>{let s=String(v==null?'':v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const csv='\ufeff'+[head].concat(rows).map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+function repV(){
+  const o=(v,t,c)=>`<option value="${v}"${c===v?' selected':''}>${t}</option>`;
+  let h=`<div class="card"><h2>تقرير</h2><div class="bar"><label>النوع<select data-c="rp" data-f="kind">${o('l','الإجازات',rp.kind)}${o('b','البريكات',rp.kind)}</select></label><label>من<input type="date" data-c="rp" data-f="from" value="${rp.from}"></label><label>إلى<input type="date" data-c="rp" data-f="to" value="${rp.to}"></label><label>الموظف<select data-c="rp" data-f="emp">${o('','الكل',rp.emp)}${emps().map(p=>o(p.id,esc(p.full_name),rp.emp)).join('')}</select></label>${rp.kind==='l'?`<label>الحالة<select data-c="rp" data-f="st">${o('approved','المعتمدة',rp.st)}${o('','الكل',rp.st)}${o('pending','المعلّقة',rp.st)}</select></label>`:''}<button class="btn" data-a="csv">تحميل ملف Excel (CSV)</button></div></div>`;
+  if(!rp.from||!rp.to||rp.to<rp.from)return h+'<div class="empty">اختر فترة صحيحة: تاريخ النهاية بعد البداية.</div>'+gsV();
+  if(rp.kind==='b'&&(parse(rp.to)-parse(rp.from))/864e5>92)return h+'<div class="empty">تقرير البريكات حتى 3 أشهر في المرة الواحدة.</div>'+gsV();
+  const R=repData();
+  if(!R.rows.length)return h+'<div class="empty">لا توجد بيانات في هذه الفترة.</div>'+gsV();
+  if(rp.kind==='l'){const sm={};R.rows.forEach(r=>{const s=sm[r[0]]=sm[r[0]]||{'سنوية':0,'مرضية':0,'عارضة':0};s[r[1]]+=r[4]});
+    h+='<h3>الإجمالي لكل موظف (أيام)</h3><div class="sc"><table><tr><th>الموظف<th>سنوية<th>مرضية<th>عارضة<th>المجموع</tr>'+Object.keys(sm).map(n=>{const s=sm[n];return `<tr><td>${esc(n)}<td>${s['سنوية']}<td>${s['مرضية']}<td>${s['عارضة']}<td><b>${s['سنوية']+s['مرضية']+s['عارضة']}</b></tr>`}).join('')+'</table></div>'}
+  h+=`<h3>التفاصيل <small class="note">${R.rows.length} سجل</small></h3><div class="sc"><table><tr>${R.head.map(x=>'<th>'+x).join('')}</tr>${R.rows.slice(0,400).map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)).join('')+'</tr>').join('')}</table></div>`;
+  if(R.rows.length>400)h+='<p class="note">المعروض أول 400 سجل، وملف Excel يحتوي كل السجلات.</p>';
+  return h+gsV();
+}
+
+/* ---------- Google Sheets (عبر Apps Script) ---------- */
+function gsV(){
+  return `<div class="card" style="margin-top:14px"><h2>Google Sheets</h2><div class="bar"><label style="flex:1;min-width:220px">رابط تطبيق الويب (Apps Script)<input value="${esc(lsGet('sw_gs_url'))}" data-c="shu" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label><label>المفتاح السري<input value="${esc(lsGet('sw_gs_key'))}" data-c="shk" dir="ltr" type="password" autocomplete="off"></label><button class="btn" data-a="push">مزامنة الآن</button></div>${gsMsg?`<p class="note" style="margin:0">${esc(gsMsg)}</p>`:''}<p class="note" style="margin:6px 0 0">يكتب في 4 تبويبات (الموظفون، الجدول، الإجازات، البريكات) ويمسح محتواها القديم. الجدول والبريكات للأسبوع المعروض في تبويب الجدول.</p></div>`;
+}
+async function pushSheet(){
+  const url=lsGet('sw_gs_url').trim(),key=lsGet('sw_gs_key');
+  if(!/^https:\/\/script\.google\.com\/macros\/s\//.test(url)||!key){gsMsg='اكتب رابط تطبيق الويب والمفتاح السري أولًا.';render();return}
+  const cl=v=>{let s=String(v==null?'':v);return /^[=+\-@]/.test(s)?"'"+s:s};
+  const ds=Array.from({length:7},(_,i)=>addD(wk,i)),E=emps(),T={};
+  T['الموظفون']=[['الاسم','اليوزر','الفريق','الوردية','أيام الراحة','الرصيد السنوي','المستخدم','المتبقي','الحالة']].concat(E.map(p=>[p.full_name,p.username,p.team||'',p.shift?SH[p.shift].n:'',(p.rest_days||[]).map(i=>DN[i]).join('، '),Number(p.annual_balance),used(p),Number(p.annual_balance)-used(p),p.active?'نشط':'موقوف']));
+  T['الجدول']=[['الموظف'].concat(ds.map(d=>DN[d.getDay()]+' '+ymd(d)))].concat(E.filter(p=>p.active).map(p=>[p.full_name].concat(ds.map(d=>{const c=eff(p,ymd(d));return c==='L'?'إجازة معتمدة':c==='o'?'راحة':c?SH[c].n:''}))));
+  T['الإجازات']=[['الموظف','النوع','من','إلى','الأيام','الحالة']].concat(leaves.filter(l=>profs.some(p=>p.id===l.employee_id)).map(l=>{const p=profs.find(x=>x.id===l.employee_id);return [p.full_name,LT[l.leave_type],l.from_day,l.to_day,l.leave_type==='annual'?wdays(p,l.from_day,l.to_day):Math.round((parse(l.to_day)-parse(l.from_day))/864e5)+1,ST[l.status]]}));
+  T['البريكات']=[BH].concat(brkRows(ymd(ds[0]),ymd(ds[6]),''));
+  Object.keys(T).forEach(k=>{T[k]=T[k].map(r=>r.map(cl))});
+  gsMsg='جارٍ الإرسال…';render();
+  try{await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:key,tabs:T})});gsMsg='تم إرسال البيانات. افتح الشيت وتأكد (حدّث الصفحة لو ما ظهرتش).'}
+  catch(e){gsMsg='تعذر الإرسال. تأكد من الرابط ومن الإنترنت.'}
+  render();
+}
+
+/* ---------- التقييمات ---------- */
+const CRIT=['الجودة','الالتزام بالمواعيد','سرعة الرد','التعاون'];
+const avgS=x=>x.scores.reduce((a,b)=>a+Number(b),0)/x.scores.length;
+function evV(){
+  const mgr=me.role==='manager';let h='';
+  if(mgr){
+    const E=emps().filter(p=>p.active);
+    h+=`<p class="note" id="msg">${esc(msg)}</p><div class="card"><h2>تقييم جديد</h2><div class="bar"><label>الموظف<select id="ve">${E.map(p=>`<option value="${p.id}">${esc(p.full_name)}</option>`).join('')}</select></label><label>الشهر<input type="month" id="vm" value="${ymd(new Date()).slice(0,7)}"></label>${CRIT.map((c,i)=>`<label>${c}<select id="vs${i}">${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join('')}</select></label>`).join('')}<label>ملاحظة<input id="vn" maxlength="200"></label><button class="btn" data-a="addEv">حفظ التقييم</button></div></div>`;
+  }
+  if(!evals.length)return h+'<div class="empty">لا توجد تقييمات بعد.</div>';
+  if(mgr){const by={};evals.forEach(x=>{(by[x.employee_id]=by[x.employee_id]||[]).push(avgS(x))});
+    const rk=Object.keys(by).map(id=>[id,by[id].reduce((a,b)=>a+b,0)/by[id].length]).sort((a,b)=>b[1]-a[1]);
+    h+='<h3>الترتيب حسب المتوسط</h3><div class="card">'+rk.map((r,i)=>`<div class="row"><span>${i+1}. ${nm(r[0])}</span><b>${r[1].toFixed(1)} / 5</b></div>`).join('')+'</div>'}
+  return h+'<h3>السجل</h3><div class="card">'+evals.slice(0,200).map(x=>`<div class="row"><div><b>${mgr?nm(x.employee_id)+' – ':''}${esc(x.month)}</b><small>${CRIT.map((c,i)=>c+': '+Number(x.scores[i])).join(' · ')}${x.note?' · '+esc(x.note):''}</small></div><div class="acts"><b>${avgS(x).toFixed(1)}</b>${mgr?`<button class="btn d s" data-a="delRow" data-k="evaluations" data-id="${x.id}">حذف</button>`:''}</div></div>`).join('')+'</div>';
+}
+async function addEv(){
+  const e=$('#ve')&&$('#ve').value,m=$('#vm').value;
+  if(!e||!m){say('اختر الموظف والشهر');return}
+  const r=await sb.from('evaluations').insert({employee_id:e,month:m,scores:[0,1,2,3].map(i=>Number($('#vs'+i).value)),note:$('#vn').value.trim()||null,created_by:me.id});
+  if(r.error){say('تعذر حفظ التقييم');return}
+  msg='تم حفظ التقييم.';await loadAll();render();
+}
+
+const mgrs=()=>profs.filter(p=>p.role==='manager'&&p.active);
+const mgrName=id=>{const m=profs.find(x=>x.id===id);return m?esc(m.full_name):'بدون قسم'};
+const mgrOpts=cur=>mgrs().map(m=>`<option value="${m.id}"${cur===m.id?' selected':''}>${esc(m.full_name)}</option>`).join('');
+const deptSel=()=>me.is_owner?`<div class="bar"><label>القسم<select data-c="dept"><option value="">كل الأقسام</option>${mgrs().map(m=>`<option value="${m.id}"${dept===m.id?' selected':''}>${esc(m.full_name)}</option>`).join('')}</select></label></div>`:'';
+function mgrCard(){
+  if(!me.is_owner)return '';
+  const M=profs.filter(p=>p.role==='manager'&&p.active);
+  return '<h3>المديرون</h3><div class="card">'+M.map(p=>`<div class="row"><div><b>${esc(p.full_name)}</b><small>${esc(p.username)}${p.id===me.id?' · أنت':''}</small></div>${p.id===me.id?'':`<button class="btn d s" data-a="demote" data-id="${p.id}">تحويل لموظف</button>`}</div>`).join('')+'</div><p class="note">المدير يشوف ويعدّل كل البيانات. رقّي بس اللي تثق فيهم.</p>';
+}
+async function setRole(id,role,q){
+  const p=profs.find(x=>x.id===id);if(!p)return;
+  if(!confirm(q.replace('{n}',p.full_name)))return;
+  const r=await sb.from('profiles').update(role==='manager'?{role:role,manager_id:null}:{role:role,manager_id:me.id}).eq('id',id);
+  if(r.error){alert('تعذر تغيير الصلاحية');return}
+  await loadAll();render();
+}
+
+/* ---------- حسابي ---------- */
+function meV(){
+  return `<p class="note" id="msg">${esc(msg)}</p><div class="card"><h2>حسابي</h2><b>${esc(me.full_name)}</b><div class="note">${esc(me.username)}</div></div><div class="card"><h2>تغيير الباسورد</h2><div class="bar"><label>الباسورد الجديد<input id="pw1" type="password" autocomplete="new-password" dir="ltr"></label><label>تأكيد الباسورد<input id="pw2" type="password" autocomplete="new-password" dir="ltr"></label><button class="btn" data-a="chpw">تغيير</button></div></div>`;
+}
+async function chpw(){
+  const a=$('#pw1').value,b=$('#pw2').value;
+  if(a.length<8){say('الباسورد 8 أحرف على الأقل');return}
+  if(a!==b){say('الباسورد وتأكيده مش متطابقين');return}
+  say('جارٍ التغيير…');
+  const r=await sb.auth.updatePassword(a);
+  if(r.error){say('تعذر تغيير الباسورد. سجّل خروج ودخول وجرّب تاني.');return}
+  $('#pw1').value='';$('#pw2').value='';say('تم تغيير الباسورد.');
+}
+async function rstpw(id){
+  const p=profs.find(x=>x.id===id);if(!p)return;
+  const pw=prompt('الباسورد الجديد لـ '+p.full_name+' (8 أحرف على الأقل):');
+  if(!pw)return;
+  if(pw.length<8){alert('الباسورد 8 أحرف على الأقل');return}
+  const {data,error}=await sb.functions.invoke('reset-password',{body:{employee_id:id,password:pw}});
+  let m=null;
+  if(error){try{m=(await error.context.json()).error}catch(e){m='تعذر تغيير الباسورد'}}else if(data&&data.error)m=data.error;
+  alert(m||'تم تغيير الباسورد. أبلغ الموظف بالباسورد الجديد.');
+}
+
+function render(){
+  const app=$('#app');
+  if(!me){app.innerHTML=loginV();$('#lf').onsubmit=e=>{e.preventDefault();login()};return}
+  const top=`<div class="top"><h1>قوى العمل <span>${esc(me.full_name)}</span></h1><button class="btn g s" data-a="out">خروج</button></div>`;
+  if(me.role!=='manager'){
+    const T=[['my','ورديتي'],['rq','طلباتي'],['ev','تقييماتي'],['me','حسابي']];
+    app.innerHTML=top+'<nav>'+T.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-v="${t[0]}">${t[1]}</button>`).join('')+'</nav>'+({my:myV,rq:rqV,ev:evV,me:meV})[tab]();return}
+  const T=[['sch','الجدول'],['emp','الموظفون'],['req','الطلبات'],['brk','البريكات'],['rep','التقارير'],['ev','التقييمات'],['me','حسابي']];
+  app.innerHTML=top+deptSel()+'<nav>'+T.map(t=>`<button class="${t[0]===tab?'on':''}" data-a="tab" data-v="${t[0]}">${t[1]}${t[0]==='req'&&pendingCount()?`<span class="badge">${pendingCount()}</span>`:''}</button>`).join('')+'</nav>'+({sch:schV,emp:empV,req:reqV,brk:brkV,rep:repV,ev:evV,me:meV})[tab]();
+}
+
+/* ---------- الإجراءات ---------- */
+async function createEmp(){
+  const g=id=>$('#'+id).value;
+  const body={username:g('nu').trim(),full_name:g('nn').trim(),password:g('np'),team:g('nt'),shift:g('ns'),annual_balance:Number(g('nb'))||0,rest_days:[0,1,2,3,4,5,6].filter(i=>$('#nr'+i).checked),manager_id:$('#nm')?$('#nm').value:undefined};
+  if(!body.full_name||!body.username||body.password.length<8){say('اكتب الاسم واليوزر وباسورد 8 أحرف على الأقل');return}
+  say('جارٍ إنشاء الحساب…');
+  const {data,error}=await sb.functions.invoke('create-employee',{body});
+  let m=null;
+  if(error){try{m=(await error.context.json()).error}catch(e){m='تعذر إنشاء الحساب'}}else if(data&&data.error)m=data.error;
+  if(m){say(m);return}
+  msg='تم إنشاء حساب '+body.username.toLowerCase()+'. أعطِ الموظف اليوزر والباسورد.';
+  await loadAll();render();
+}
+async function cell(id,d){
+  const p=profs.find(x=>x.id===id),cyc=['m','e','n','o'],cur=eff(p,d),nx=cyc[(cyc.indexOf(cur)+1)%4];
+  const base=(p.rest_days||[]).includes(parse(d).getDay())?'o':(p.shift||'');
+  const r=nx===base?await sb.from('shift_overrides').delete().eq('employee_id',id).eq('day',d):await sb.from('shift_overrides').upsert({employee_id:id,day:d,code:nx});
+  if(r.error){alert('تعذر الحفظ');return}
+  await loadOv();render();
+}
+document.addEventListener('click',async ev=>{
+  const b=ev.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==='tab'){tab=b.dataset.v;msg='';render()}
+  else if(a==='out'){await sb.auth.signOut();me=null;profs=[];leaves=[];perms=[];msg='';render()}
+  else if(a==='wk'){wk=addD(wk,Number(b.dataset.n));await loadOv();render()}
+  else if(a==='cell')await cell(id,b.dataset.d);
+  else if(a==='addEmp')await createEmp();
+  else if(a==='sendLeave')await sendLeave();
+  else if(a==='sendPerm')await sendPerm();
+  else if(a==='promote')await setRole(id,'manager','هتخلي {n} مدير، وهيشوف ويعدّل كل بيانات التطبيق. متأكد؟');
+  else if(a==='demote')await setRole(id,'employee','هتحوّل {n} لموظف عادي وتسحب منه صلاحيات المدير. متأكد؟');
+  else if(a==='chpw')await chpw();
+  else if(a==='rstpw')await rstpw(id);
+  else if(a==='addEv')await addEv();
+  else if(a==='push')await pushSheet();
+  else if(a==='csv'){const R=repData();csvDl(R.head,R.rows,'report-'+(rp.kind==='l'?'leaves':'breaks')+'-'+rp.from+'-to-'+rp.to+'.csv')}
+  else if(a==='delRow'){const r=await sb.from(b.dataset.k).delete().eq('id',id);if(r.error)alert('تعذر الحذف أو الإلغاء');await loadAll();render()}
+  else if(a==='act'){const p=profs.find(x=>x.id===id);const r=await sb.from('profiles').update({active:!p.active}).eq('id',id);if(r.error)alert('تعذر الحفظ');await loadAll();render()}
+  else if(a==='dec'){const r=await sb.from(b.dataset.k).update({status:b.dataset.v}).eq('id',id);if(r.error)alert('تعذر الحفظ');await loadAll();render()}
+});
+document.addEventListener('change',async ev=>{
+  const t=ev.target,c=t.dataset.c;
+  if(c==='dept'){dept=t.value;render();return}
+  if(c==='bd'){if(t.value)bday=t.value;render();return}
+  if(c==='mx'){const v=Math.max(1,Math.min(20,parseInt(t.value)||1));const r=await sb.from('settings').update({max_on_break:v}).eq('id',1);if(r.error)alert('تعذر الحفظ');await loadAll();render();return}
+  if(c==='rp'){rp[t.dataset.f]=t.value;render();return}
+  if(c==='shu'){lsSet('sw_gs_url',t.value.trim());return}
+  if(c==='shk'){lsSet('sw_gs_key',t.value);return}
+  if(c!=='ef')return;
+  const p=profs.find(x=>x.id===t.dataset.id);if(!p)return;
+  const f=t.dataset.f,u={};
+  if(f==='shift')u.shift=t.value||null;
+  else if(f==='manager_id')u.manager_id=t.value||null;
+  else if(f==='bal')u.annual_balance=Math.max(0,Number(t.value)||0);
+  else if(f==='rest'){const d=Number(t.dataset.d);u.rest_days=(p.rest_days||[]).filter(x=>x!==d);if(t.checked)u.rest_days.push(d)}
+  const r=await sb.from('profiles').update(u).eq('id',p.id);
+  if(r.error)alert('تعذر الحفظ');
+  await loadAll();render();
+});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+boot();
+</script>
+</body>
+</html>
