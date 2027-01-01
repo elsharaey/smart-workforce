@@ -181,7 +181,7 @@ const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const wkOf=d=>addD(d,-((d.getDay()+1)%7));
 const DN=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const SH={m:{n:'صباحي',t:'08–16'},e:{n:'مسائي',t:'16–24'},n:{n:'ليلي',t:'00–08'}};
-const LT={annual:'سنوية',sick:'مرضية',casual:'عارضة'};
+const LT={annual:'سنوية',sick:'مرضية',casual:'عارضة',training:'تدريب'};
 const ST={pending:'معلّق',approved:'معتمد',rejected:'مرفوض'};
 const TEAMS=['خدمة العملاء','السوشيال ميديا','الكول سنتر'];
 
@@ -570,8 +570,8 @@ function repV(){
   if(rp.kind==='b'&&(parse(rp.to)-parse(rp.from))/864e5>92)return h+'<div class="empty">تقرير البريكات حتى 3 أشهر في المرة الواحدة.</div>'+gsV();
   const R=repData();
   if(!R.rows.length)return h+'<div class="empty">لا توجد بيانات في هذه الفترة.</div>'+gsV();
-  if(rp.kind==='l'){const sm={};R.rows.forEach(r=>{const s=sm[r[0]]=sm[r[0]]||{'سنوية':0,'مرضية':0,'عارضة':0};s[r[1]]+=r[4]});
-    h+='<h3>الإجمالي لكل موظف (أيام)</h3><div class="sc"><table><tr><th>الموظف<th>سنوية<th>مرضية<th>عارضة<th>المجموع</tr>'+Object.keys(sm).map(n=>{const s=sm[n];return `<tr><td>${esc(n)}<td>${s['سنوية']}<td>${s['مرضية']}<td>${s['عارضة']}<td><b>${s['سنوية']+s['مرضية']+s['عارضة']}</b></tr>`}).join('')+'</table></div>'}
+  if(rp.kind==='l'){const ltN=Object.values(LT),sm={};R.rows.forEach(r=>{const s=sm[r[0]]=sm[r[0]]||Object.fromEntries(ltN.map(k=>[k,0]));s[r[1]]=(s[r[1]]||0)+r[4]});
+    h+='<h3>الإجمالي لكل موظف (أيام)</h3><div class="sc"><table><tr><th>الموظف'+ltN.map(k=>`<th>${k}`).join('')+'<th>المجموع</tr>'+Object.keys(sm).map(n=>{const s=sm[n],tot=ltN.reduce((a,k)=>a+(s[k]||0),0);return `<tr><td>${esc(n)}${ltN.map(k=>`<td>${s[k]||0}`).join('')}<td><b>${tot}</b></tr>`}).join('')+'</table></div>'}
   h+=`<h3>التفاصيل <small class="note">${R.rows.length} سجل</small></h3><div class="sc"><table><tr>${R.head.map(x=>'<th>'+x).join('')}</tr>${R.rows.slice(0,400).map(r=>'<tr>'+r.map(x=>'<td>'+esc(x)).join('')+'</tr>').join('')}</table></div>`;
   if(R.rows.length>400)h+='<p class="note">المعروض أول 400 سجل، وملف Excel يحتوي كل السجلات.</p>';
   return h+gsV();
