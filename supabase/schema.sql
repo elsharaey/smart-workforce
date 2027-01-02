@@ -6,6 +6,9 @@
 --   public.shift_overrides (employee_id, day, code)
 --   public.evaluations (id, employee_id, month, scores, note, created_by, created_at)
 --   public.settings (id, max_on_break)
+-- قاعدة خصم الرصيد في الواجهة (used):
+--   تُخصم الإجازات المعتمدة من الأنواع: annual (سنوية - أيام عمل)، sick (مرضية - أيام تقويمية)، casual (عارضة - أيام تقويمية).
+--   لا تُخصم إجازة training (تدريب) من الرصيد.
 
 -- ترقية: السماح بنوع الإجازة 'training' (تدريب) في جدول leave_requests
 -- يعمل تلقائيًا سواء كان العمود CHECK constraint أو PostgreSQL enum
