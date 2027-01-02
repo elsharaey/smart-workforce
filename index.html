@@ -670,7 +670,9 @@ const eff=(p,d)=>{
   const o=ovs[p.id+'|'+d];if(o)return o;
   return (p.rest_days||[]).includes(parse(d).getDay())?'o':(p.shift||'');
 };
-const used=p=>leaves.filter(l=>l.employee_id===p.id&&l.status==='approved'&&l.leave_type==='annual').reduce((a,l)=>a+wdays(p,l.from_day,l.to_day),0);
+const DEDUCT_LT=['annual','sick','casual'];
+const isDeducted=lt=>DEDUCT_LT.includes(lt);
+const used=p=>leaves.filter(l=>l.employee_id===p.id&&l.status==='approved'&&isDeducted(l.leave_type)).reduce((a,l)=>a+leaveDays(p,l.from_day,l.to_day,l.leave_type),0);
 const lvTotals=(p,yr)=>{
   const y=String(yr||new Date().getFullYear()),res={};
   Object.keys(LT).forEach(k=>res[k]=0);
@@ -918,7 +920,7 @@ function updEditDur(empId){
   const f=$('#em-f').value,t=$('#em-t').value,lt=$('#em-lt').value;
   const p=profs.find(x=>x.id===empId);
   if(!f||!t||t<f){el.textContent='تأكد أن تاريخ النهاية بعد البداية.';return}
-  el.textContent='المدة المحسوبة: '+leaveDays(p||{rest_days:[]},f,t,lt)+' يوم'+(lt==='annual'?' عمل (بدون أيام الراحة)':' تقويمي');
+  el.textContent='المدة المحسوبة: '+leaveDays(p||{rest_days:[]},f,t,lt)+' يوم'+(lt==='annual'?' عمل (بدون أيام الراحة)':' تقويمي')+(isDeducted(lt)?' · تُخصم من الرصيد':' · لا تُخصم من الرصيد');
 }
 async function saveLeaveEdit(lvId,btn){
   const lv=leaves.find(x=>String(x.id)===String(lvId));if(!lv)return;
@@ -1019,14 +1021,14 @@ function mgrLeaveCard(){
 <label>من<input type="date" id="mlf" value="${t}"></label>
 <label>إلى<input type="date" id="mlto" value="${t}"></label>
 <button class="btn" data-a="addMgrLeave">تسجيل واعتماد</button></div>
-<div class="bar" style="margin-top:4px;align-items:center"><span class="dur-pill" id="ml-dur">المدة: 1 يوم</span><span class="note">تُعتمد الإجازة فورًا وتظهر بلونها المميز في الجدول. السنوية فقط تُخصم من الرصيد.</span></div></div>`;
+<div class="bar" style="margin-top:4px;align-items:center"><span class="dur-pill" id="ml-dur">المدة: 1 يوم</span><span class="note">تُعتمد الإجازة فورًا وتظهر بلونها المميز في الجدول. السنوية والمرضية والعارضة تُخصم من الرصيد، والتدريب لا يُخصم.</span></div></div>`;
 }
 function updMgrDur(){
   const el=$('#ml-dur');if(!el||!$('#mlf'))return;
   const p=profs.find(x=>x.id===($('#mle')&&$('#mle').value));
   const f=$('#mlf').value,t=$('#mlto').value,lt=$('#mlt').value;
   if(!f||!t||t<f){el.textContent='تأكد من التواريخ';return}
-  el.textContent='المدة: '+leaveDays(p||{rest_days:[]},f,t,lt)+' يوم'+(lt==='annual'?' عمل':'');
+  el.textContent='المدة: '+leaveDays(p||{rest_days:[]},f,t,lt)+' يوم'+(lt==='annual'?' عمل':'')+(isDeducted(lt)?' · تُخصم من الرصيد':' · لا تُخصم من الرصيد');
 }
 async function addMgrLeave(btn){
   const e=$('#mle')&&$('#mle').value,lt=$('#mlt').value,f=$('#mlf').value,t=$('#mlto').value;
@@ -1115,7 +1117,7 @@ function empListHtml(){
           <div class="row-info">
             <b>${esc(p.full_name)}</b> ${p.active?'':'<span class="tag t-rejected">موقوف</span>'}
             <small>${esc(p.username)}${p.team?' · '+esc(p.team):''}${me.is_owner?' · '+mgrName(p.manager_id):''}</small>
-            <div style="margin-top:6px;font-size:12.5px">السنوي المتبقي: <b style="color:var(--${r<0?'no':'ok'})">${r}</b> من ${bal} يوم <span class="note">(المستخدم ${u})</span></div>
+            <div style="margin-top:6px;font-size:12.5px">رصيد الإجازات المتبقي: <b style="color:var(--${r<0?'no':'ok'})">${r}</b> من ${bal} يوم <span class="note">(المستخدم ${u})</span></div>
             <div class="prog${pCls}"><span style="width:${r<0?100:pct}%"></span></div>
           </div>
         </div>
@@ -1225,7 +1227,7 @@ function myV(){
   const lt=lvTotals(me,yr);
   let h=`<div class="hero">
     <div class="hero-top">
-      <div><div class="hero-sub">رصيد الإجازة السنوية المتبقي</div><div class="hero-num">${r} <span style="font-size:15px;font-weight:600">يوم</span></div></div>
+      <div><div class="hero-sub">رصيد الإجازات المتبقي</div><div class="hero-num">${r} <span style="font-size:15px;font-weight:600">يوم</span></div></div>
       <div class="hero-sub">المستخدم ${u} من ${bal} يوم</div>
     </div>
     <div class="prog"><span style="width:${r<0?100:pct}%"></span></div>
@@ -1270,7 +1272,7 @@ function updRqDur(){
   const el=$('#rq-dur');if(!el||!$('#rf'))return;
   const f=$('#rf').value,t=$('#rto').value,lt=$('#rt').value;
   if(!f||!t||t<f){el.textContent='تأكد من التواريخ';return}
-  el.textContent='المدة: '+leaveDays(me||{rest_days:[]},f,t,lt)+' يوم'+(lt==='annual'?' عمل':'');
+  el.textContent='المدة: '+leaveDays(me||{rest_days:[]},f,t,lt)+' يوم'+(lt==='annual'?' عمل':'')+(isDeducted(lt)?' · تُخصم من الرصيد':' · لا تُخصم من الرصيد');
 }
 async function sendLeave(btn){
   const f=$('#rf').value,t=$('#rto').value,lt=$('#rt').value;
@@ -1417,7 +1419,7 @@ async function pushSheet(btn){
   if(!/^https:\/\/script\.google\.com\/macros\/s\//.test(url)||!key){gsMsg='اكتب رابط تطبيق الويب الصحيح والمفتاح السري أولًا.';render();return}
   const cl=v=>{let s=String(v==null?'':v);return /^[=+\-@]/.test(s)?"'"+s:s};
   const ds=Array.from({length:7},(_,i)=>addD(wk,i)),E=emps(),T={};
-  T['الموظفون']=[['الاسم','اليوزر','الفريق','الوردية','أيام الراحة','الرصيد السنوي','المستخدم','المتبقي','الحالة']].concat(E.map(p=>[p.full_name,p.username,p.team||'',p.shift?SH[p.shift].n:'',(p.rest_days||[]).map(i=>DN[i]).join('، '),Number(p.annual_balance),used(p),Number(p.annual_balance)-used(p),p.active?'نشط':'موقوف']));
+  T['الموظفون']=[['الاسم','اليوزر','الفريق','الوردية','أيام الراحة','رصيد الإجازات','المستخدم','المتبقي','الحالة']].concat(E.map(p=>[p.full_name,p.username,p.team||'',p.shift?SH[p.shift].n:'',(p.rest_days||[]).map(i=>DN[i]).join('، '),Number(p.annual_balance),used(p),Number(p.annual_balance)-used(p),p.active?'نشط':'موقوف']));
   T['الجدول']=[['الموظف'].concat(ds.map(d=>DN[d.getDay()]+' '+ymd(d)))].concat(E.filter(p=>p.active).map(p=>[p.full_name].concat(ds.map(d=>{const k=ymd(d),c=eff(p,k),lv=c==='L'?leaveOf(p,k):null;return c==='L'?'إجازة'+(lv?' ('+ltLabel(lv.leave_type)+')':''):c==='o'?'راحة':c?SH[c].n:''}))));
   T['الإجازات']=[['الموظف','النوع','من','إلى','الأيام','الحالة']].concat(leaves.filter(l=>profs.some(p=>p.id===l.employee_id)).map(l=>{const p=profs.find(x=>x.id===l.employee_id);return [p.full_name,ltLabel(l.leave_type),l.from_day,l.to_day,leaveDays(p,l.from_day,l.to_day,l.leave_type),ST[l.status]||l.status]}));
   T['البريكات']=[BH].concat(brkRows(ymd(ds[0]),ymd(ds[6]),''));
